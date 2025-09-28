@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cascading Autocomplete Input</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css"></script>
+    <style>
+      @import url("https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css");
+
+      .suggestion-item:hover {
+        background-color: #f3f4f6;
+      }
+
+      .suggestion-item.selected {
+        background-color: #3b82f6;
+        color: white;
+      }
+
+      .loading-spinner {
+        border: 2px solid #f3f3f3;
+        border-top: 2px solid #3498db;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .error-border {
+        border-color: #ef4444 !important;
+      }
+
+      .suggestions-container {
+        z-index: 1000;
+      }
+    </style>
+  </head>
+  <body class="p-8 bg-gray-50">
+    <div class="max-w-4xl mx-auto space-y-8">
+      <h1 class="text-2xl font-bold text-gray-800">
+        Cascading Location Selector
+      </h1>
+
+      <!-- Test Simple Input First -->
+      <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-lg font-semibold mb-4">
+          Test - Simple Autocomplete (Click to focus and see suggestions)
+        </h2>
+
+        <div class="relative rounded product_id error_wrapper max-w-md">
+          <label for="testInput" class="text-16 text-black">Test Product</label>
+          <div class="relative mt-1.5">
+            <div class="flex gap-2">
+              <div class="w-full relative">
+                <div class="flex items-center relative">
+                  <input
+                    id="testInput"
+                    type="text"
+                    placeholder="Click here to see suggestions"
+                    class="w-full rounded outline-none focus:outline-none px-4 py-3 border border-gray-300 bg-white"
+                    autocomplete="off"
+                  />
+                  <svg
+                    class="absolute right-3 transform transition-transform"
+                    width="12"
+                    height="6"
+                    viewBox="0 0 12 6"
+                    fill="none"
+                  >
+                    <path
+                      d="M11 1L6 5L0.999999 0.999999"
+                      stroke="#0A192F"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </div>
+                <div
+                  id="test-suggestions"
+                  class="suggestions-container absolute w-full bg-white border border-gray-300 rounded mt-1 hidden max-h-[200px] overflow-y-auto z-10 shadow-lg"
+                ></div>
+              </div>
+            </div>
+          </div>
+          <input type="hidden" id="selectedTest" name="test_id" value="" />
+          <p class="text-12 pt-1 text-red-500 hidden error-message">
+            Error message will be shown here
+          </p>
+        </div>
+      </div>
+
+      <!-- Location Selection Form -->
+      <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-lg font-semibold mb-6">
+          Location Selection (Cascading)
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Country Input -->
+          <div class="relative rounded country_id error_wrapper">
+            <label for="countryInput" class="text-16 text-black">Country</label>
+            <div class="relative mt-1.5">
+              <div class="flex gap-2">
+                <div class="w-full relative">
+                  <div class="flex items-center relative">
+                    <input
+                      id="countryInput"
+                      type="text"
+                      placeholder="Select Country"
+                      class="w-full rounded outline-none focus:outline-none px-4 py-3 border border-gray-300 bg-white"
+                      autocomplete="off"
+                    />
+                    <svg
+                      class="absolute right-3 transform transition-transform"
+                      width="12"
+                      height="6"
+                      viewBox="0 0 12 6"
+                      fill="none"
+                    >
+                      <path
+                        d="M11 1L6 5L0.999999 0.999999"
+                        stroke="#0A192F"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <div
+                    id="country-suggestions"
+                    class="suggestions-container absolute w-full bg-white border border-gray-300 rounded mt-1 hidden max-h-[200px] overflow-y-auto z-10 shadow-lg"
+                  ></div>
+                </div>
+              </div>
+            </div>
+            <input
+              type="hidden"
+              id="selectedCountry"
+              name="country_id"
+              value=""
+            />
+            <p class="text-12 pt-1 text-red-500 hidden error-message">
+              Error message will be shown here
+            </p>
+          </div>
+
+          <!-- State Input -->
+          <div class="relative rounded state_id error_wrapper">
+            <label for="stateInput" class="text-16 text-black">State</label>
+            <div class="relative mt-1.5">
+              <div class="flex gap-2">
+                <div class="w-full relative">
+                  <div class="flex items-center relative">
+                    <input
+                      id="stateInput"
+                      type="text"
+                      placeholder="First select a country"
+                      class="w-full rounded outline-none focus:outline-none px-4 py-3 border border-gray-300 bg-gray-100"
+                      autocomplete="off"
+                      disabled
+                    />
+                    <svg
+                      class="absolute right-3 transform transition-transform"
+                      width="12"
+                      height="6"
+                      viewBox="0 0 12 6"
+                      fill="none"
+                    >
+                      <path
+                        d="M11 1L6 5L0.999999 0.999999"
+                        stroke="#0A192F"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <div
+                    id="state-suggestions"
+                    class="suggestions-container absolute w-full bg-white border border-gray-300 rounded mt-1 hidden max-h-[200px] overflow-y-auto z-10 shadow-lg"
+                  ></div>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="selectedState" name="state_id" value="" />
+            <p class="text-12 pt-1 text-red-500 hidden error-message">
+              Error message will be shown here
+            </p>
+          </div>
+
+          <!-- City Input -->
+          <div class="relative rounded city_id error_wrapper">
+            <label for="cityInput" class="text-16 text-black">City</label>
+            <div class="relative mt-1.5">
+              <div class="flex gap-2">
+                <div class="w-full relative">
+                  <div class="flex items-center relative">
+                    <input
+                      id="cityInput"
+                      type="text"
+                      placeholder="First select a state"
+                      class="w-full rounded outline-none focus:outline-none px-4 py-3 border border-gray-300 bg-gray-100"
+                      autocomplete="off"
+                      disabled
+                    />
+                    <svg
+                      class="absolute right-3 transform transition-transform"
+                      width="12"
+                      height="6"
+                      viewBox="0 0 12 6"
+                      fill="none"
+                    >
+                      <path
+                        d="M11 1L6 5L0.999999 0.999999"
+                        stroke="#0A192F"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <div
+                    id="city-suggestions"
+                    class="suggestions-container absolute w-full bg-white border border-gray-300 rounded mt-1 hidden max-h-[200px] overflow-y-auto z-10 shadow-lg"
+                  ></div>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="selectedCity" name="city_id" value="" />
+            <p class="text-12 pt-1 text-red-500 hidden error-message">
+              Error message will be shown here
+            </p>
+          </div>
+
+          <!-- Town Input -->
+          <div class="relative rounded town_id error_wrapper">
+            <label for="townInput" class="text-16 text-black">Town</label>
+            <div class="relative mt-1.5">
+              <div class="flex gap-2">
+                <div class="w-full relative">
+                  <div class="flex items-center relative">
+                    <input
+                      id="townInput"
+                      type="text"
+                      placeholder="First select a city"
+                      class="w-full rounded outline-none focus:outline-none px-4 py-3 border border-gray-300 bg-gray-100"
+                      autocomplete="off"
+                      disabled
+                    />
+                    <svg
+                      class="absolute right-3 transform transition-transform"
+                      width="12"
+                      height="6"
+                      viewBox="0 0 12 6"
+                      fill="none"
+                    >
+                      <path
+                        d="M11 1L6 5L0.999999 0.999999"
+                        stroke="#0A192F"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <div
+                    id="town-suggestions"
+                    class="suggestions-container absolute w-full bg-white border border-gray-300 rounded mt-1 hidden max-h-[200px] overflow-y-auto z-10 shadow-lg"
+                  ></div>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="selectedTown" name="town_id" value="" />
+            <p class="text-12 pt-1 text-red-500 hidden error-message">
+              Error message will be shown here
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 flex gap-4">
+          <button
+            onclick="setDefaultData()"
+            class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          >
+            Set Default Values
+          </button>
+          <button
+            onclick="clearAllSelections()"
+            class="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
+          >
+            Clear All
+          </button>
+          <button
+            onclick="getFormData()"
+            class="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+          >
+            Get Form Data
+          </button>
+          <button
+            onclick="testEmptyState()"
+            class="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
+          >
+            Test Empty State
+          </button>
+          <button
+            onclick="restoreTestData()"
+            class="px-4 py-2 bg-purple-500 text-white rounded hover:bg-purple-600"
+          >
+            Restore Test Data
+          </button>
+        </div>
+      </div>
+
+      <!-- My New test  -->
+      <div class="relative rounded product_id error_wrapper max-w-md">
+        <label for="country-2" class="text-16 text-black">Country test </label>
+        <div class="relative mt-1.5">
+          <div class="flex gap-2">
+            <div class="w-full relative">
+              <div class="flex items-center relative">
+                <input
+                  id="country2Input"
+                  type="text"
+                  placeholder="Click here to see suggestions"
+                  class="w-full rounded outline-none focus:outline-none px-4 py-3 border border-gray-300 bg-white"
+                  autocomplete="off"
+                />
+                <svg
+                  class="absolute right-3 transform transition-transform"
+                  width="12"
+                  height="6"
+                  viewBox="0 0 12 6"
+                  fill="none"
+                >
+                  <path
+                    d="M11 1L6 5L0.999999 0.999999"
+                    stroke="#0A192F"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </div>
+              <div
+                id="country2-suggestions"
+                class="suggestions-container absolute w-full bg-white border border-gray-300 rounded mt-1 hidden max-h-[200px] overflow-y-auto z-10 shadow-lg"
+              ></div>
+            </div>
+          </div>
+        </div>
+        <input type="hidden" id="selectedCountry2" name="test_id" value="" />
+        <p class="text-12 pt-1 text-red-500 hidden error-message">
+          Error message will be shown here
+        </p>
+      </div>
+
+      <!-- Selected Values Display -->
+      <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-lg font-semibold mb-4">Selected Values</h2>
+        <div id="selectedValues" class="space-y-2 text-sm text-gray-600">
+          No selections made
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Reusable Autocomplete Input Class
+      class AutocompleteInput {
+        constructor(inputId, suggestionsId, options = {}) {
+          console.log(
+            `Creating AutocompleteInput for ${inputId} with suggestions ${suggestionsId}`
+          );
+
+          this.inputId = inputId;
+          this.suggestionsId = suggestionsId;
+          this.options = {
+            onSelect: options.onSelect || (() => {}),
+            onSearch: options.onSearch || null,
+            debounceTime: options.debounceTime || 300,
+            minSearchLength: options.minSearchLength || 0,
+            defaultSelect: options.defaultSelect || null, // Add default select option
+            ...options,
+          };
+
+          this.input = document.getElementById(inputId);
+          this.suggestionsContainer = document.getElementById(suggestionsId);
+          this.hiddenInput = this.getHiddenInput();
+          this.errorMessage = this.input
+            ?.closest(".error_wrapper")
+            ?.querySelector(".error-message");
+          this.dropdown = this.input?.parentElement?.querySelector("svg");
+
+          this.suggestions = [];
+          this.filteredSuggestions = [];
+          this.isLoading = false;
+          this.error = null;
+          this.selectedIndex = -1;
+          this.isOpen = false;
+          this.currentValue = "";
+          this.selectedItem = null;
+          this.debounceTimer = null;
+
+          if (!this.input) {
+            console.error(`Input element not found: ${inputId}`);
+            return;
+          }
+          if (!this.suggestionsContainer) {
+            console.error(`Suggestions container not found: ${suggestionsId}`);
+            return;
+          }
+
+          this.init();
+        }
+
+        getHiddenInput() {
+          const wrapper = this.input?.closest(".error_wrapper");
+          return wrapper?.querySelector('input[type="hidden"]');
+        }
+
+        init() {
+          this.bindEvents();
+
+          // Store reference globally
+          window.autocompleteInstances = window.autocompleteInstances || {};
+          window.autocompleteInstances[this.inputId] = this;
+        }
+
+        bindEvents() {
+          // Input events
+          this.input.addEventListener("input", (e) => {
+            this.handleInput(e);
+          });
+
+          this.input.addEventListener("focus", () => {
+            this.handleFocus();
+          });
+
+          this.input.addEventListener("click", () => {
+            if (!this.input.disabled && this.suggestions.length > 0) {
+              // Show all suggestions on click (same as focus)
+              this.filteredSuggestions = [...this.suggestions];
+              this.selectedIndex = -1;
+              this.showSuggestions();
+            }
+          });
+
+          this.input.addEventListener("blur", (e) => {
+            console.log(`Blur event on ${this.inputId}`);
+            setTimeout(() => this.handleBlur(e), 200);
+          });
+
+          this.input.addEventListener("keydown", (e) => this.handleKeydown(e));
+
+          // Document click to close suggestions
+          document.addEventListener("click", (e) => {
+            if (!this.input.closest(".error_wrapper")?.contains(e.target)) {
+              this.hideSuggestions();
+            }
+          });
+        }
+
+        handleInput(e) {
+          const value = e.target.value;
+          this.currentValue = value;
+
+          // Only clear selection if user is actually typing (not just focusing)
+          if (this.selectedItem && value !== this.selectedItem.label) {
+            this.selectedItem = null;
+            if (this.hiddenInput) this.hiddenInput.value = "";
+          }
+
+          this.clearError();
+
+          if (this.debounceTimer) {
+            clearTimeout(this.debounceTimer);
+          }
+
+          this.debounceTimer = setTimeout(() => {
+            if (
+              this.options.onSearch &&
+              typeof this.options.onSearch === "function"
+            ) {
+              this.handleAsyncSearch(value);
+            } else {
+              this.filterSuggestions(value);
+              this.showSuggestions();
+            }
+          }, this.options.debounceTime);
+        }
+
+        handleFocus() {
+          if (this.input.disabled) {
+            console.log(`${this.inputId} is disabled, not showing suggestions`);
+            return;
+          }
+
+          console.log(
+            `Handling focus for ${this.inputId}, suggestions count: ${this.suggestions.length}`
+          );
+
+          if (this.dropdown) this.dropdown.style.transform = "rotate(180deg)";
+
+          // Show all suggestions on focus (not filtered by current value)
+          // This is the key fix - always show all options when focusing
+          this.filteredSuggestions = [...this.suggestions];
+          this.selectedIndex = -1;
+          this.showSuggestions();
+        }
+
+        handleBlur(e) {
+          if (
+            !this.input
+              .closest(".error_wrapper")
+              ?.contains(document.activeElement)
+          ) {
+            console.log(`Hiding suggestions for ${this.inputId} due to blur`);
+            this.hideSuggestions();
+            if (this.dropdown) this.dropdown.style.transform = "rotate(0deg)";
+          }
+        }
+
+        handleKeydown(e) {
+          if (!this.isOpen) return;
+
+          switch (e.key) {
+            case "ArrowDown":
+              e.preventDefault();
+              this.navigateDown();
+              break;
+            case "ArrowUp":
+              e.preventDefault();
+              this.navigateUp();
+              break;
+            case "Enter":
+              e.preventDefault();
+              if (
+                this.selectedIndex >= 0 &&
+                this.filteredSuggestions[this.selectedIndex]
+              ) {
+                this.selectItem(this.filteredSuggestions[this.selectedIndex]);
+              }
+              break;
+            case "Escape":
+              this.hideSuggestions();
+              this.input.blur();
+              break;
+          }
+        }
+
+        async handleAsyncSearch(query) {
+          this.setLoading(true);
+          this.clearError();
+
+          try {
+            const results = await this.options.onSearch(query);
+            this.updateSuggestions(results);
+            this.filterSuggestions(query);
+            this.showSuggestions();
+          } catch (error) {
+            this.setError(error.message || "An error occurred while searching");
+          } finally {
+            this.setLoading(false);
+          }
+        }
+
+        filterSuggestions(query) {
+          console.log(
+            `Filtering suggestions for ${this.inputId}, query: "${query}", total suggestions: ${this.suggestions.length}`
+          );
+
+          if (!query || query.trim() === "") {
+            this.filteredSuggestions = [...this.suggestions];
+          } else {
+            this.filteredSuggestions = this.suggestions.filter((item) =>
+              item.label.toLowerCase().includes(query.toLowerCase())
+            );
+          }
+
+          console.log(
+            `Filtered suggestions for ${this.inputId}: ${this.filteredSuggestions.length}`
+          );
+          this.selectedIndex = -1;
+        }
+
+        showSuggestions() {
+          if (this.input.disabled) {
+            console.log(
+              `Cannot show suggestions for ${this.inputId} - input is disabled`
+            );
+            return;
+          }
+
+          console.log(`Showing suggestions for ${this.inputId}`);
+          this.isOpen = true;
+          this.renderSuggestions();
+          this.suggestionsContainer.classList.remove("hidden");
+          this.suggestionsContainer.style.display = "block";
+        }
+
+        hideSuggestions() {
+          console.log(`Hiding suggestions for ${this.inputId}`);
+          this.isOpen = false;
+          this.suggestionsContainer.classList.add("hidden");
+          this.suggestionsContainer.style.display = "none";
+          this.selectedIndex = -1;
+        }
+
+        renderSuggestions() {
+          console.log(`Rendering suggestions for ${this.inputId}`);
+
+          if (this.isLoading) {
+            this.suggestionsContainer.innerHTML = `
+                         <div class="p-4 text-center">
+                             <div class="loading-spinner mx-auto"></div>
+                             <p class="text-sm text-gray-500 mt-2">Loading...</p>
+                         </div>
+                     `;
+            return;
+          }
+
+          if (this.error) {
+            this.suggestionsContainer.innerHTML = `
+                         <div class="p-4 text-center text-red-500">
+                             <p class="text-sm">${this.error}</p>
+                         </div>
+                     `;
+            return;
+          }
+
+          if (this.filteredSuggestions.length === 0) {
+            this.suggestionsContainer.innerHTML = `
+                         <div class="p-4 text-center text-gray-500">
+                             <p class="text-sm">No data found</p>
+                         </div>
+                     `;
+            return;
+          }
+
+          const suggestionsHTML = this.filteredSuggestions
+            .map((item, index) => {
+              return `
+                         <div
+                             class="suggestion-item px-4 py-3 cursor-pointer border-b border-gray-100 last:border-b-0 ${
+                               index === this.selectedIndex ? "selected" : ""
+                             }"
+                             data-index="${index}"
+                             onmousedown="event.preventDefault(); window.selectSuggestion('${
+                               this.inputId
+                             }', ${index})"
+                         >
+                             <div class="font-medium">${item.label}</div>
+                             ${
+                               item.description
+                                 ? `<div class="text-sm text-gray-500">${item.description}</div>`
+                                 : ""
+                             }
+                         </div>
+                     `;
+            })
+            .join("");
+
+          this.suggestionsContainer.innerHTML = suggestionsHTML;
+        }
+
+        navigateDown() {
+          if (this.selectedIndex < this.filteredSuggestions.length - 1) {
+            this.selectedIndex++;
+            this.updateSelection();
+          }
+        }
+
+        navigateUp() {
+          if (this.selectedIndex > 0) {
+            this.selectedIndex--;
+            this.updateSelection();
+          } else if (this.selectedIndex === 0) {
+            this.selectedIndex = -1;
+            this.updateSelection();
+          }
+        }
+
+        updateSelection() {
+          const items =
+            this.suggestionsContainer.querySelectorAll(".suggestion-item");
+          items.forEach((item, index) => {
+            if (index === this.selectedIndex) {
+              item.classList.add("selected");
+              item.scrollIntoView({ block: "nearest" });
+            } else {
+              item.classList.remove("selected");
+            }
+          });
+        }
+
+        selectItem(item) {
+          console.log(`Selecting item for ${this.inputId}:`, item);
+
+          this.selectedItem = item;
+          this.currentValue = item.label;
+          this.input.value = item.label;
+          if (this.hiddenInput) this.hiddenInput.value = item.value;
+          this.hideSuggestions();
+          this.clearError();
+
+          // Call onSelect callback
+          if (this.options.onSelect) {
+            this.options.onSelect(item, this);
+          }
+        }
+
+        // Public API methods
+        setSuggestions(suggestions) {
+          console.log(`Setting suggestions for ${this.inputId}:`, suggestions);
+          this.suggestions = suggestions || [];
+
+          // Check for default selection after setting suggestions
+          this.checkDefaultSelect();
+        }
+
+        checkDefaultSelect() {
+          if (this.options.defaultSelect && this.suggestions.length > 0) {
+            const defaultItem = this.suggestions.find(
+              (item) => item.value === this.options.defaultSelect
+            );
+            if (defaultItem) {
+              console.log(
+                `Setting default selection for ${this.inputId}:`,
+                defaultItem
+              );
+              this.setValue(defaultItem, true); // Trigger callback for cascade
+              this.options.defaultSelect = null; // Clear after use
+            }
+          }
+        }
+
+        updateSuggestions(newSuggestions) {
+          this.setSuggestions(newSuggestions);
+        }
+
+        setLoading(loading) {
+          this.isLoading = loading;
+          if (this.isOpen) {
+            this.renderSuggestions();
+          }
+        }
+
+        setError(error) {
+          this.error = error;
+          this.showError(error);
+          if (this.isOpen) {
+            this.renderSuggestions();
+          }
+        }
+
+        clearError() {
+          this.error = null;
+          this.hideError();
+        }
+
+        showError(message) {
+          if (this.errorMessage) {
+            this.errorMessage.textContent = message;
+            this.errorMessage.classList.remove("hidden");
+            this.input.classList.add("error-border");
+          }
+        }
+
+        hideError() {
+          if (this.errorMessage) {
+            this.errorMessage.classList.add("hidden");
+            this.input.classList.remove("error-border");
+          }
+        }
+
+        getValue() {
+          return {
+            label: this.currentValue,
+            value: this.hiddenInput ? this.hiddenInput.value : "",
+            item: this.selectedItem,
+          };
+        }
+
+        setValue(item, triggerCallback = true) {
+          if (item) {
+            this.selectedItem = item;
+            this.currentValue = item.label;
+            this.input.value = item.label;
+            if (this.hiddenInput) this.hiddenInput.value = item.value;
+            this.clearError();
+
+            if (triggerCallback && this.options.onSelect) {
+              this.options.onSelect(item, this);
+            }
+          } else {
+            this.clear();
+          }
+        }
+
+        clear() {
+          this.input.value = "";
+          if (this.hiddenInput) this.hiddenInput.value = "";
+          this.currentValue = "";
+          this.selectedItem = null;
+          this.hideSuggestions();
+          this.clearError();
+        }
+
+        enable() {
+          console.log(`Enabling ${this.inputId}`);
+          this.input.disabled = false;
+          this.input.classList.remove("bg-gray-100");
+          this.input.classList.add("bg-white");
+          this.input.placeholder = this.input.placeholder.replace(
+            "First select",
+            "Select"
+          );
+        }
+
+        disable() {
+          console.log(`Disabling ${this.inputId}`);
+          this.input.disabled = true;
+          this.input.classList.remove("bg-white");
+          this.input.classList.add("bg-gray-100");
+          this.hideSuggestions();
+          this.clear();
+        }
+      }
+
+      // Global helper function for selection
+      window.selectSuggestion = function (inputId, index) {
+        const instance = window.autocompleteInstances[inputId];
+        if (instance && instance.filteredSuggestions[index]) {
+          instance.selectItem(instance.filteredSuggestions[index]);
+        }
+      };
+
+      // Mock data
+      const mockData = {
+        countries: [
+          { value: "us", label: "United States" },
+          { value: "uk", label: "United Kingdom" },
+          { value: "ca", label: "Canada" },
+          { value: "au", label: "Australia" },
+          { value: "in", label: "India" },
+        ],
+        states: {
+          us: [
+            { value: "ca", label: "California" },
+            { value: "ny", label: "New York" },
+            { value: "tx", label: "Texas" },
+          ],
+          in: [
+            { value: "mh", label: "Maharashtra" },
+            { value: "ka", label: "Karnataka" },
+            { value: "dl", label: "Delhi" },
+          ],
+        },
+        cities: {
+          ca: [
+            { value: "la", label: "Los Angeles" },
+            { value: "sf", label: "San Francisco" },
+          ],
+          mh: [
+            { value: "mum", label: "Mumbai" },
+            { value: "pun", label: "Pune" },
+          ],
+        },
+        towns: {
+          la: [
+            { value: "hol", label: "Hollywood" },
+            { value: "bev", label: "Beverly Hills" },
+          ],
+          mum: [
+            { value: "ban", label: "Bandra" },
+            { value: "and", label: "Andheri" },
+          ],
+        },
+      };
+
+      const testProducts = [
+        { value: "laptop", label: "Laptop", description: "Electronics" },
+        { value: "phone", label: "Smartphone", description: "Electronics" },
+        { value: "tablet", label: "Tablet", description: "Electronics" },
+        { value: "headphones", label: "Headphones", description: "Audio" },
+      ];
+
+      // Helper functions
+      function clearDependentFields(fieldNames) {
+        fieldNames.forEach((fieldName) => {
+          const inputId = fieldName + "Input";
+          if (window.autocompleteInstances[inputId]) {
+            window.autocompleteInstances[inputId].disable();
+            window.autocompleteInstances[inputId].setSuggestions([]);
+          }
+        });
+      }
+
+      function updateSelectedValuesDisplay() {
+        const selectedValues = document.getElementById("selectedValues");
+        const values = [];
+
+        const fields = ["test", "country", "state", "city", "town"];
+        fields.forEach((field) => {
+          const inputId = field + "Input";
+          const instance = window.autocompleteInstances[inputId];
+          if (instance) {
+            const value = instance.getValue();
+            if (value.item) {
+              values.push(
+                `<div><strong>${
+                  field.charAt(0).toUpperCase() + field.slice(1)
+                }:</strong> ${value.label} (${value.value})</div>`
+              );
+            }
+          }
+        });
+
+        selectedValues.innerHTML =
+          values.length > 0
+            ? values.join("")
+            : '<div class="text-gray-400">No selections made</div>';
+      }
+
+      // Demo functions
+      function setDefaultData() {
+        // Example of setting default selections programmatically
+        const defaultCountry = { value: "us", label: "United States" };
+        window.autocompleteInstances["countryInput"].setValue(defaultCountry);
+      }
+
+      function clearAllSelections() {
+        Object.keys(window.autocompleteInstances).forEach((key) => {
+          window.autocompleteInstances[key].clear();
+          if (key !== "countryInput" && key !== "testInput") {
+            window.autocompleteInstances[key].disable();
+          }
+        });
+        updateSelectedValuesDisplay();
+      }
+
+      function getFormData() {
+        const formData = {};
+        Object.keys(window.autocompleteInstances).forEach((key) => {
+          const instance = window.autocompleteInstances[key];
+          const value = instance.getValue();
+          if (value.item) {
+            formData[key] = value;
+          }
+        });
+        console.log("Form Data:", formData);
+        alert("Check console for form data");
+      }
+
+      // Test function to show empty state
+      function testEmptyState() {
+        // Clear suggestions to show "No data found"
+        window.autocompleteInstances["testInput"].setSuggestions([]);
+        window.autocompleteInstances["testInput"].input.focus();
+      }
+
+      // Test function to restore data
+      function restoreTestData() {
+        window.autocompleteInstances["testInput"].setSuggestions(testProducts);
+      }
+
+      // Initialize everything when DOM is ready
+      document.addEventListener("DOMContentLoaded", function () {
+        // Test input first - this should definitely work
+        const testAutocomplete = new AutocompleteInput(
+          "testInput",
+          "test-suggestions",
+          {
+            onSelect: (item) => {
+              console.log("Test product selected:", item);
+              updateSelectedValuesDisplay();
+            },
+          }
+        );
+        testAutocomplete.setSuggestions(testProducts);
+
+        // Country selector
+        const countryAutocomplete = new AutocompleteInput(
+          "countryInput",
+          "country-suggestions",
+          {
+            onSelect: (item) => {
+              // Clear dependent fields
+              clearDependentFields(["state", "city", "town"]);
+
+              // Enable and populate state selector
+              const stateData = mockData.states[item.value] || [];
+              window.autocompleteInstances["stateInput"].setSuggestions(
+                stateData
+              );
+              window.autocompleteInstances["stateInput"].enable();
+
+              updateSelectedValuesDisplay();
+            },
+          }
+        );
+        countryAutocomplete.setSuggestions(mockData.countries);
+
+        // State selector with default selection example
+        const stateAutocomplete = new AutocompleteInput(
+          "stateInput",
+          "state-suggestions",
+          {
+            defaultSelect: "ca", // This will auto-select California when US is selected
+            onSelect: (item) => {
+              console.log("State selected:", item);
+
+              // Clear dependent fields
+              clearDependentFields(["city", "town"]);
+
+              // Enable and populate city selector
+              const cityData = mockData.cities[item.value] || [];
+              window.autocompleteInstances["cityInput"].setSuggestions(
+                cityData
+              );
+              window.autocompleteInstances["cityInput"].enable();
+
+              updateSelectedValuesDisplay();
+            },
+          }
+        );
+
+        // City selector
+        const cityAutocomplete = new AutocompleteInput(
+          "cityInput",
+          "city-suggestions",
+          {
+            onSelect: (item) => {
+              console.log("City selected:", item);
+
+              // Clear dependent fields
+              clearDependentFields(["town"]);
+
+              // Enable and populate town selector
+              const townData = mockData.towns[item.value] || [];
+              window.autocompleteInstances["townInput"].setSuggestions(
+                townData
+              );
+              window.autocompleteInstances["townInput"].enable();
+
+              updateSelectedValuesDisplay();
+            },
+          }
+        );
+
+        // Town selector
+        const townAutocomplete = new AutocompleteInput(
+          "townInput",
+          "town-suggestions",
+          {
+            onSelect: (item) => {
+              console.log("Town selected:", item);
+              updateSelectedValuesDisplay();
+            },
+          }
+        );
+
+        console.log("All autocomplete inputs initialized");
+      });
+
+      const country2 = new AutocompleteInput(
+        "country2Input",
+        "country2-suggestions",
+        {
+          defaultSelect: 2,
+          onSelect: (item) => {
+            clearDependentFields(["country"]);
+            const townData = mockData.towns.la || [];
+            window.autocompleteInstances["countryInput"].setSuggestions(
+              townData
+            );
+            window.autocompleteInstances["countryInput"].enable();
+          },
+        }
+      );
+
+      // Set suggestions for country2
+      country2.setSuggestions(mockData.countries);
+    </script>
+  </body>
+</html>
